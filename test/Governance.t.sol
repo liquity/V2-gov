@@ -13,7 +13,6 @@ import {ILUSD} from "../src/interfaces/ILUSD.sol";
 import {ILQTY} from "../src/interfaces/ILQTY.sol";
 import {ILQTYStaking} from "../src/interfaces/ILQTYStaking.sol";
 
-import {BribeInitiative} from "../src/BribeInitiative.sol";
 import {Governance} from "../src/Governance.sol";
 import {UserProxy} from "../src/UserProxy.sol";
 
@@ -60,8 +59,8 @@ abstract contract GovernanceTest is Test {
     ILQTYStaking internal stakingV1;
 
     address internal constant user = address(0xF977814e90dA44bFA03b6295A0616a897441aceC);
-    address internal constant user2 = address(0x10C9cff3c4Faa8A60cB8506a7A99411E6A199038);
-    address internal constant lusdHolder = address(0xcA7f01403C4989d2b1A9335A2F09dD973709957c);
+    address internal constant user2 = address(0x91D40E4818F4D4C57b4578d9ECa6AFc92aC8DEbE);
+    address internal constant lusdHolder = address(0x329e4a31D47F875bb45BA970542500cdcF0bf7a4);
 
     uint256 private constant REGISTRATION_FEE = 1e18;
     uint256 private constant REGISTRATION_THRESHOLD_FACTOR = 0.01e18;
@@ -104,9 +103,9 @@ abstract contract GovernanceTest is Test {
             address(lqty), address(lusd), address(stakingV1), address(lusd), config, address(this), new address[](0)
         );
 
-        baseInitiative1 = address(new BribeInitiative(address(governance), address(lusd), address(lqty)));
-        baseInitiative2 = address(new BribeInitiative(address(governance), address(lusd), address(lqty)));
-        baseInitiative3 = address(new BribeInitiative(address(governance), address(lusd), address(lqty)));
+        baseInitiative1 = address(new MockInitiative(address(governance)));
+        baseInitiative2 = address(new MockInitiative(address(governance)));
+        baseInitiative3 = address(new MockInitiative(address(governance)));
 
         initialInitiatives.push(baseInitiative1);
         initialInitiatives.push(baseInitiative2);
@@ -516,8 +515,8 @@ abstract contract GovernanceTest is Test {
             address(lqty), address(lusd), address(stakingV1), address(lusd), config, address(this), new address[](0)
         );
 
-        baseInitiative1 = address(new BribeInitiative(address(governance), address(lusd), address(lqty)));
-        baseInitiative2 = address(new BribeInitiative(address(governance), address(lusd), address(lqty)));
+        baseInitiative1 = address(new MockInitiative(address(governance)));
+        baseInitiative2 = address(new MockInitiative(address(governance)));
 
         address[] memory initiatives = new address[](1);
         initiatives[0] = baseInitiative1;
@@ -2529,7 +2528,7 @@ abstract contract GovernanceTest is Test {
     // One might think that this can be done repeatedly in an attempt to manipulate unallocated voting power into
     // negative range, thus being able to allocate negative voting power to an initiative (if done very close to the
     // end of the present epoch), which would be bad as it would result in insolvency in initiatives that distribute
-    // rewards in proportion to voting power allocated by voters (such as `BribeInitiative`).
+    // rewards in proportion to voting power allocated by voters.
     //
     // However, we find that this manipulation stops being effective once unallocated voting power reaches zero. Having
     // zero unallocated voting power means:
@@ -2734,7 +2733,7 @@ contract MockedGovernanceTest is GovernanceTest, MockStakingV1Deployer {
 
 contract ForkedGovernanceTest is GovernanceTest {
     function setUp() public override {
-        vm.createSelectFork(vm.rpcUrl("mainnet"), 20430000);
+        vm.createSelectFork(vm.rpcUrl("mainnet"), 26260000);
 
         lqty = ILQTY(MAINNET_LQTY);
         lusd = ILUSD(MAINNET_LUSD);

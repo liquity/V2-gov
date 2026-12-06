@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
-
+import {Math} from "openzeppelin/contracts/utils/math/Math.sol";
 import {safeCallWithMinGas} from "src/utils/SafeCallMinGas.sol";
 
 contract BasicRecipient {
@@ -33,7 +33,11 @@ contract SafeCallWithMinGasTests is Test {
     }
 
     function test_basic_contractData(uint256 gas, uint256 value, bytes memory theData) public {
-        gas = bound(gas, 50_000 + theData.length * 2_100, 30_000_000);
+        uint256 numSlots = Math.ceilDiv(theData.length, 32) + 1; // one slot for array length
+        uint256 coldStorageAccess = numSlots * 2_100;
+        uint256 storageWrite = numSlots * 10_000;
+        uint256 stateGas = numSlots * 64 * 1_530;
+        gas = bound(gas, 50_000 + coldStorageAccess + storageWrite + stateGas, 30_000_000);
 
         /// @audit Approximation
         FallbackRecipient recipient = new FallbackRecipient();
@@ -49,7 +53,7 @@ contract SafeCallWithMinGasTests is Test {
         BasicRecipient recipient = new BasicRecipient();
         // Call to non existent succeeds
 
-        safeCallWithMinGas(address(recipient), 35_000, 0, abi.encodeCall(BasicRecipient.validCall, ()));
+        safeCallWithMinGas(address(recipient), 150_000, 0, abi.encodeCall(BasicRecipient.validCall, ()));
         assertEq(recipient.callWasValid(), true, "Call success");
     }
 }
