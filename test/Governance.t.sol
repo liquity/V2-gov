@@ -59,8 +59,8 @@ abstract contract GovernanceTest is Test {
     ILQTYStaking internal stakingV1;
 
     address internal constant user = address(0xF977814e90dA44bFA03b6295A0616a897441aceC);
-    address internal constant user2 = address(0x10C9cff3c4Faa8A60cB8506a7A99411E6A199038);
-    address internal constant lusdHolder = address(0xcA7f01403C4989d2b1A9335A2F09dD973709957c);
+    address internal constant user2 = address(0x91D40E4818F4D4C57b4578d9ECa6AFc92aC8DEbE);
+    address internal constant lusdHolder = address(0x329e4a31D47F875bb45BA970542500cdcF0bf7a4);
 
     uint256 private constant REGISTRATION_FEE = 1e18;
     uint256 private constant REGISTRATION_THRESHOLD_FACTOR = 0.01e18;
