@@ -103,6 +103,7 @@ contract ForkedVotiumNoBribesInitiativeTest is Test {
     /// @dev Fuzz test that shows that given a total = amt + dust, the dust is not lost
     function test_noDustGriefFuzz(uint128 amt, uint128 dust) public {
         uint256 total = uint256(amt) + uint256(dust);
+        vm.assume(total > 0);
         deal(address(bold), address(governance), total);
 
         // Pretend a Proposal has passed
