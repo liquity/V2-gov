@@ -22,7 +22,8 @@ contract ForkedVotiumNoBribesInitiativeDeployedTest is Test {
     address public constant votium = 0x63942E31E98f1833A234077f47880A66136a2D1e;
     //address private constant gauge = 0x07a01471fA544D9C6531B631E6A96A79a9AD05E9;
     Governance private constant governance = Governance(0x807DEf5E7d057DF05C796F4bc75C3Fe82Bd6EeE1);
-    VotiumNoBribesInitiative private constant votiumNoBribesInitiative = VotiumNoBribesInitiative(address(0)); // TODO
+    VotiumNoBribesInitiative private constant votiumNoBribesInitiative =
+        VotiumNoBribesInitiative(0x09e37D52FaBe33665a439EA543189bBF66EA1B14);
 
     uint32 private constant EPOCH_DURATION = 604800;
     uint256 private constant DEPOSIT_THRESHOLD = 1 ether;
@@ -30,7 +31,7 @@ contract ForkedVotiumNoBribesInitiativeDeployedTest is Test {
     uint256 private constant DECIMAL_PRECISION = 1e18;
 
     function setUp() public {
-        vm.createSelectFork(vm.rpcUrl("mainnet"), 25336275);
+        vm.createSelectFork(vm.rpcUrl("mainnet"), 26679724);
 
         uint256 REGISTRATION_FEE = governance.REGISTRATION_FEE();
 
@@ -51,13 +52,13 @@ contract ForkedVotiumNoBribesInitiativeDeployedTest is Test {
         vm.startPrank(address(governance));
         bold.transfer(address(votiumNoBribesInitiative), amt);
 
+        uint256 votiumBalanceBefore = bold.balanceOf(address(votium));
         assertEq(bold.balanceOf(address(votiumNoBribesInitiative)), amt);
         votiumNoBribesInitiative.claimForInitiative();
         assertEq(bold.balanceOf(address(votiumNoBribesInitiative)), 0);
-        assertApproxEqAbs(bold.balanceOf(address(votium)), getNetAmount(amt), 1);
+        assertApproxEqAbs(bold.balanceOf(address(votium)), votiumBalanceBefore + getNetAmount(amt), 1);
     }
 
-    /// @dev If the amount rounds down below 1 per second it reverts
     function test_claimAndDepositIntoGaugeGrief() public {
         uint256 amt = DEPOSIT_THRESHOLD - 1;
         deal(address(bold), address(governance), amt);
@@ -66,10 +67,11 @@ contract ForkedVotiumNoBribesInitiativeDeployedTest is Test {
         vm.startPrank(address(governance));
         bold.transfer(address(votiumNoBribesInitiative), amt);
 
+        uint256 votiumBalanceBefore = bold.balanceOf(address(votium));
         assertEq(bold.balanceOf(address(votiumNoBribesInitiative)), amt);
         votiumNoBribesInitiative.claimForInitiative();
         assertEq(bold.balanceOf(address(votiumNoBribesInitiative)), amt);
-        assertEq(bold.balanceOf(address(votium)), 0);
+        assertEq(bold.balanceOf(address(votium)), votiumBalanceBefore);
     }
 
     /// @dev Fuzz test that shows that given a total = amt + dust, the dust is not lost
@@ -85,22 +87,26 @@ contract ForkedVotiumNoBribesInitiativeDeployedTest is Test {
         vm.prank(address(governance));
         bold.transfer(address(votiumNoBribesInitiative), dust);
 
+        uint256 votiumBalanceBefore = bold.balanceOf(address(votium));
         assertEq(bold.balanceOf(address(votiumNoBribesInitiative)), total);
         votiumNoBribesInitiative.claimForInitiative();
 
         if (total >= DEPOSIT_THRESHOLD) {
             assertEq(bold.balanceOf(address(votiumNoBribesInitiative)), 0);
-            assertApproxEqAbs(bold.balanceOf(address(votium)), getNetAmount(total), 1);
+            assertApproxEqAbs(bold.balanceOf(address(votium)), votiumBalanceBefore + getNetAmount(total), 1);
         } else {
             assertEq(bold.balanceOf(address(votiumNoBribesInitiative)), total);
             // Next week it can be claimed
             vm.warp(block.timestamp + 1 weeks);
             uint256 remainderAmount = DEPOSIT_THRESHOLD - total;
             deal(address(bold), address(governance), remainderAmount);
+            vm.prank(address(governance));
             bold.transfer(address(votiumNoBribesInitiative), remainderAmount);
             votiumNoBribesInitiative.claimForInitiative();
             assertEq(bold.balanceOf(address(votiumNoBribesInitiative)), 0);
-            assertApproxEqAbs(bold.balanceOf(address(votium)), getNetAmount(total + remainderAmount), 1);
+            assertApproxEqAbs(
+                bold.balanceOf(address(votium)), votiumBalanceBefore + getNetAmount(total + remainderAmount), 1
+            );
         }
     }
 
